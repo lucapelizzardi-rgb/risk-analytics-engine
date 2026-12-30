@@ -1,0 +1,24 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "risk-analytics-engine"
+version = "0.1.0"
+description = "Portfolio risk analytics in Python: VaR and ES (historical, parametric, Monte Carlo), stress testing and out-of-sample VaR backtesting"
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+authors = [{ name = "Luca Pelizzardi" }]
+dependencies = ["numpy", "pandas", "scipy"]
+
+[project.optional-dependencies]
+report = ["matplotlib"]
+dev = ["pytest"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests", "README.md"]
+addopts = "--doctest-glob=README.md"
