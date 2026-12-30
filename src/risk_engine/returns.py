@@ -4,12 +4,10 @@ import pandas as pd
 
 def compute_returns(
     prices: pd.DataFrame,
-    method: str = "log",
+    method: str = "simple",
     dropna: bool = True,
 ) -> pd.DataFrame:
-    """
-    Compute asset returns from price data.
-    """
+    """Simple or log returns from prices."""
     if not isinstance(prices, pd.DataFrame):
         raise TypeError("prices must be a pandas DataFrame")
 
@@ -33,12 +31,17 @@ def compute_returns(
 def aggregate_returns(
     returns: pd.DataFrame,
     horizon_days: int,
+    method: str = "simple",
 ) -> pd.DataFrame:
-    """
-    Aggregate returns over a given time horizon.
-    For log-returns, aggregation is additive.
-    """
+    """Returns over a rolling horizon: simple returns compound, log returns add up."""
     if horizon_days < 1:
         raise ValueError("horizon_days must be >= 1")
 
-    return returns.rolling(window=horizon_days).sum().dropna()
+    if method not in {"log", "simple"}:
+        raise ValueError("method must be 'log' or 'simple'")
+
+    if method == "log":
+        return returns.rolling(horizon_days).sum().dropna()
+
+    # (1 + r1)(1 + r2)... - 1, computed through logs
+    return np.expm1(np.log1p(returns).rolling(horizon_days).sum()).dropna()

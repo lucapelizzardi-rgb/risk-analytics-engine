@@ -1,11 +1,7 @@
 import numpy as np
 
 
-def monte_carlo_var(returns, weights, alpha=0.95, n_sims=10000, seed=None):
-    """
-    Monte Carlo VaR multivariato usando decomposizione di Cholesky.
-    Risultati non deterministici.
-    """
+def _simulate_portfolio(returns, weights, alpha, n_sims, seed):
     returns = np.asarray(returns)
     weights = np.asarray(weights)
 
@@ -16,18 +12,21 @@ def monte_carlo_var(returns, weights, alpha=0.95, n_sims=10000, seed=None):
     if not (0 < alpha < 1):
         raise ValueError("alpha must be in (0,1)")
 
-    # stima media e covarianza dai rendimenti storici
+    # correlated normal scenarios via Cholesky
     mu = returns.mean(axis=0)
-    cov = np.cov(returns, rowvar=False)
+    chol = np.linalg.cholesky(np.cov(returns, rowvar=False))
+    z = np.random.default_rng(seed).standard_normal((n_sims, returns.shape[1]))
 
-    # genera n scenari correlati tramite decomposizione di Cholesky
-    rng = np.random.default_rng(seed)
-    chol = np.linalg.cholesky(cov)
-    z = rng.standard_normal((n_sims, returns.shape[1]))
-    sims = z @ chol.T + mu
+    return (z @ chol.T + mu) @ weights
 
-    # calcola il VaR come perdita al quantile (1 - alpha)
-    portfolio_returns = sims @ weights
-    var = -np.quantile(portfolio_returns, 1 - alpha)
 
-    return var
+def monte_carlo_var(returns, weights, alpha=0.95, n_sims=10000, seed=None):
+    """Multivariate Gaussian Monte Carlo VaR."""
+    simulated = _simulate_portfolio(returns, weights, alpha, n_sims, seed)
+    return -float(np.quantile(simulated, 1 - alpha))
+
+
+def monte_carlo_es(returns, weights, alpha=0.95, n_sims=10000, seed=None):
+    """Multivariate Gaussian Monte Carlo ES."""
+    simulated = _simulate_portfolio(returns, weights, alpha, n_sims, seed)
+    return -float(simulated[simulated <= np.quantile(simulated, 1 - alpha)].mean())

@@ -1,33 +1,52 @@
 # risk-analytics-engine
-Portfolio risk analytics engine in Python: returns, covariance, VaR/ES (historical/parametric/MC), stress testing, and VaR backtesting.
 
-> **[EN]** A modular Python library for portfolio risk analytics: return computation, VaR/ES estimation (historical, parametric, Cornish-Fisher, Monte Carlo), stress testing, and VaR backtesting via the Kupiec test.
->
-> **[IT]** Libreria Python modulare per l'analisi del rischio di portafoglio: calcolo dei rendimenti, stima di VaR/ES (storico, parametrico, Cornish-Fisher, Monte Carlo), stress testing e backtesting del VaR tramite il test di Kupiec.
+A small Python library for portfolio market risk: Value at Risk (historical, parametric, Cornish-Fisher, EWMA, Monte Carlo), Expected Shortfall, stress tests and out-of-sample backtesting.
 
----
+## Main result
 
-## Modules / Moduli
+Four VaR models are tested on five US industry portfolios over 6,039 days, from 2002 to 2025. None passes both the Kupiec and the Christoffersen test. Models that weight the window equally react late, so their violations cluster in crises. EWMA volatility removes the clustering at 95%, but at 99% it still has twice the expected violations, because returns have fatter tails than a normal distribution.
 
-| Module | Description (EN) | Descrizione (IT) |
-|---|---|---|
-| `returns.py` | Log/simple return computation and horizon aggregation | Calcolo rendimenti logaritmici/semplici e aggregazione multi-periodo |
-| `portfolio.py` | Weight validation and portfolio return series | Validazione dei pesi e costruzione dei rendimenti di portafoglio |
-| `var.py` | Historical VaR/ES, Parametric VaR, Cornish-Fisher VaR | VaR storico/ES, VaR parametrico, VaR corretto per skewness e kurtosi |
-| `monte_carlo.py` | Multivariate Monte Carlo VaR via Cholesky decomposition | VaR Monte Carlo multivariato con decomposizione di Cholesky |
-| `stress.py` | Mean/volatility shock application to return series | Applicazione di shock di media e volatilità ai rendimenti |
-| `backtesting.py` | Kupiec unconditional coverage test for VaR validation | Test di Kupiec per la validazione statistica del modello VaR |
+## Installation
 
----
+Python 3.10 or later.
 
-## Requirements / Requisiti
-
-Python **3.10+** and the following packages:
-
-```txt
-numpy
-pandas
-scipy
+```
+git clone https://github.com/lucapelizzardi-rgb/risk-analytics-engine.git
+cd risk-analytics-engine
+pip install ".[report,dev]"
 ```
 
----
+`python scripts/run_report.py` downloads the data and reproduces the results. `pytest` runs the tests, including the example below.
+
+## Example
+
+```python
+>>> import pandas as pd
+>>> from risk_engine.returns import compute_returns
+>>> from risk_engine.portfolio import portfolio_returns
+>>> from risk_engine.var import historical_var, historical_es, parametric_var, parametric_es
+>>> from risk_engine.backtesting import kupiec_test
+
+>>> prices = pd.DataFrame({
+...     "A": [100, 102, 99, 101, 98, 103, 104],
+...     "B": [50, 50.5, 50, 49, 49.5, 50, 51],
+... })
+>>> returns = portfolio_returns(compute_returns(prices), {"A": 0.6, "B": 0.4})
+
+>>> print(f"historical  VaR {historical_var(returns, alpha=0.95):.4f}  ES {historical_es(returns, alpha=0.95):.4f}")
+historical  VaR 0.0196  ES 0.0216
+>>> print(f"parametric  VaR {parametric_var(returns, alpha=0.95):.4f}  ES {parametric_es(returns, alpha=0.95):.4f}")
+parametric  VaR 0.0285  ES 0.0371
+
+>>> # 100 days without a violation do not reject a 99% VaR
+>>> lr, p_value = kupiec_test([0.0] * 100, [0.02] * 100, alpha=0.99)
+>>> print(f"LR {lr:.2f}  p-value {p_value:.2f}")
+LR 2.01  p-value 0.16
+
+```
+
+VaR and ES are positive losses, in the same unit as the returns.
+
+## Data
+
+[Kenneth R. French Data Library](https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/data_library.html), 5 Industry Portfolios, daily.
