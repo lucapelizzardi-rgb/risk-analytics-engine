@@ -2,7 +2,8 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from risk_engine.portfolio import portfolio_returns
+from risk_engine.portfolio import portfolio_returns, validate_weights
+from risk_engine.returns import compute_returns
 
 
 def test_portfolio_returns_simple_case():
@@ -26,3 +27,16 @@ def test_weights_must_sum_to_one():
 
     with pytest.raises(ValueError):
         portfolio_returns(returns, weights)
+
+
+def test_portfolio_return_from_prices_matches_wealth():
+    # half at +50%, half at -40%: 100 becomes 105
+    prices = pd.DataFrame({"A": [100.0, 150.0], "B": [100.0, 60.0]})
+    port_ret = portfolio_returns(compute_returns(prices), {"A": 0.5, "B": 0.5})
+
+    assert np.isclose(port_ret.iloc[0], 0.05)
+
+
+def test_nan_weight_is_reported_as_nan():
+    with pytest.raises(ValueError, match="NaN"):
+        validate_weights({"A": 0.5, "B": np.nan})
