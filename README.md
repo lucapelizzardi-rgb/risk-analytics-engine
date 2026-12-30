@@ -113,7 +113,7 @@ Let $r_t$ be the simple portfolio return, $\alpha$ the confidence level, $\mu$ a
 | Parametric VaR | $-(\mu + \sigma z)$ | `parametric_var` |
 | Parametric ES | $-\mu + \sigma \varphi(z)/(1-\alpha)$ | `parametric_es` |
 | Cornish-Fisher VaR | $-(\mu + \sigma z_{CF})$ | `cornish_fisher_var` |
-| EWMA VaR | $-\sigma_t z$, with $\sigma_t^2 = 0.94\,\sigma_{t-1}^2 + 0.06\,r_{t-1}^2$ | `ewma_var` |
+| EWMA VaR | $-\sigma_t z$, with $\sigma_t^2 = 0.94 \sigma_{t-1}^2 + 0.06 r_{t-1}^2$ | `ewma_var` |
 | Monte Carlo VaR, ES | Quantile and tail mean of $w^\top(\mu + L\varepsilon)$, with $LL^\top = \Sigma$ and $\varepsilon \sim N(0, I)$ | `monte_carlo_var`, `monte_carlo_es` |
 
 The Cornish-Fisher quantile corrects $z$ for skewness $S$ and excess kurtosis $K$:
